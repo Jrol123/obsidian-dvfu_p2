@@ -22,3 +22,5 @@ conflict-files-obsidian-git.md
 
 # Ignore Smart Environment folder
 .smart-env
+.smart-env/event_logs/event_logs.ajson
+.smart-env/event_logs
