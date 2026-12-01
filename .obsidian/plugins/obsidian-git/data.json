@@ -1,6 +1,6 @@
 {
   "commitMessage": "",
-  "autoCommitMessage": "[auto] active writing: {{files}}",
+  "autoCommitMessage": "[auto] autosave",
   "commitMessageScript": "",
   "commitDateFormat": "DD-MM-YYYY",
   "autoSaveInterval": 5,
