@@ -26,6 +26,8 @@ edited_seconds: 40
 
 ## In progress
 
+- [ ] [[02_Translation|Подготовить статью]]
+	#Английский
 
 
 ## TODO
