@@ -1246,7 +1246,7 @@
       <bpmndi:BPMNShape id="Ref_Check_Ticket_di" bpmnElement="Ref_Check_Ticket" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
         <dc:Bounds x="188" y="105" width="36" height="50"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="116" y="113" width="68" height="34"/>
+          <dc:Bounds x="165" y="163" width="82" height="12"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Ref_Check_Plan_di" bpmnElement="Ref_Check_Plan" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
@@ -1560,13 +1560,13 @@
       <bpmndi:BPMNShape id="Ref_Fix_Plan_di" bpmnElement="Ref_Fix_Plan" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
         <dc:Bounds x="714" y="343" width="36" height="50"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="683" y="400" width="98" height="28"/>
+          <dc:Bounds x="629" y="359" width="81" height="12"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Ref_Fix_Reading_di" bpmnElement="Ref_Fix_Reading" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
         <dc:Bounds x="898" y="343" width="36" height="50"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="868" y="400" width="96" height="28"/>
+          <dc:Bounds x="805" y="359" width="90" height="12"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Ref_Fix_Protocol_di" bpmnElement="Ref_Fix_Protocol" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
@@ -1764,7 +1764,7 @@
       <bpmndi:BPMNShape id="Ref_Issue_Record_di" bpmnElement="Ref_Issue_Record" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
         <dc:Bounds x="1614" y="109" width="36" height="50"/>
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1653" y="118" width="74" height="32"/>
+          <dc:Bounds x="1588" y="164" width="87" height="12"/>
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_Issue_Start_Notify_di" bpmnElement="Flow_Issue_Start_Notify" bioc:stroke="#374E62" color:border-color="#374E62">
