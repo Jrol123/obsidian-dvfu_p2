@@ -1,0 +1,1858 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_RepairShop7" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:message id="Message_Call" name="Заявка"/>
+  <bpmn:message id="Message_Opinion" name="Заключение"/>
+  <bpmn:message id="Message_Quote" name="Смета"/>
+  <bpmn:message id="Message_Decision" name="Решение"/>
+  <bpmn:message id="Message_Refused" name="Статус заявки"/>
+  <bpmn:message id="Message_Request" name="Заказ деталей"/>
+  <bpmn:message id="Message_Issued" name="Накладная"/>
+  <bpmn:message id="Message_Ready" name="Готовность"/>
+  <bpmn:message id="Message_Pay" name="Оплата"/>
+  <bpmn:message id="Message_Receipt" name="Акт и чек"/>
+  <bpmn:error id="Error_Supply" name="Расхождение при приёмке деталей" errorCode="SUPPLY_MISMATCH"/>
+  <bpmn:error id="Error_Pay" name="Оплата отклонена" errorCode="PAYMENT_DECLINED"/>
+  <bpmn:collaboration id="Collaboration_Repair">
+    <bpmn:participant id="Participant_Shop" name="Магазин техники" processRef="Process_RepairShop"/>
+    <bpmn:participant id="Participant_Customer" name="Клиент"/>
+    <bpmn:participant id="Participant_Warehouse" name="Склад запчастей"/>
+    <bpmn:messageFlow id="MsgFlow_Call" name="Заявка" sourceRef="Participant_Customer" targetRef="Shop_Call" messageRef="Message_Call"/>
+    <bpmn:messageFlow id="MsgFlow_Opinion" name="Заключение" sourceRef="Shop_Return" targetRef="Participant_Customer" messageRef="Message_Opinion"/>
+    <bpmn:messageFlow id="MsgFlow_Quote" name="Смета" sourceRef="Shop_Quote" targetRef="Participant_Customer" messageRef="Message_Quote"/>
+    <bpmn:messageFlow id="MsgFlow_Decision" name="Решение" sourceRef="Participant_Customer" targetRef="Shop_Quote" messageRef="Message_Decision"/>
+    <bpmn:messageFlow id="MsgFlow_Refused" name="Статус заявки" sourceRef="Shop_Archive" targetRef="Participant_Customer" messageRef="Message_Refused"/>
+    <bpmn:messageFlow id="MsgFlow_Ready" name="Готовность" sourceRef="Shop_Issue" targetRef="Participant_Customer" messageRef="Message_Ready"/>
+    <bpmn:messageFlow id="MsgFlow_Pay" name="Оплата" sourceRef="Participant_Customer" targetRef="Shop_Issue" messageRef="Message_Pay"/>
+    <bpmn:messageFlow id="MsgFlow_Receipt" name="Акт и чек" sourceRef="Shop_Issue" targetRef="Participant_Customer" messageRef="Message_Receipt"/>
+    <bpmn:messageFlow id="MsgFlow_Request" name="Заказ деталей" sourceRef="Shop_Order" targetRef="Participant_Warehouse" messageRef="Message_Request"/>
+    <bpmn:messageFlow id="MsgFlow_Issued" name="Накладная" sourceRef="Participant_Warehouse" targetRef="Shop_Delivery" messageRef="Message_Issued"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_RepairShop" name="Ремонт техники в магазине (TO-BE)" isExecutable="false">
+    <bpmn:documentation>Магазин ведёт единую карточку заказа от заявки до выдачи. Ключ обмена данными — номер заказа. Мастер отвечает за диагностику и качество ремонта, приёмщик — за согласование и выдачу, специалист по снабжению — за комплектность поставки. Сервисные задачи выполняет информационная система магазина. На общей схеме они размещены в дорожках ответственных сотрудников.
+
+Учебные допущения. От начала согласования действует общий срок 48 часов, включая пересчёт. Через 24 часа ожидания ответа на текущую версию сметы система отправляет напоминание. Отказ и истечение срока исключают ремонт и списание средств.
+
+Внутри каждого подпроцесса описаны три проблемы исходной модели ЛР 6 и способы их устранения. Описания задач указывают, какие данные получает и передаёт каждый исполнитель.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_Shop">
+      <bpmn:lane id="Lane_Shop_a" name="Приёмщик">
+        <bpmn:flowNodeRef>Shop_Call</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Intake</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Return</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_NoFault</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Quote</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Limit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Agreed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_CancelJoin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Cancel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Archive</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Declined</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Issue</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Done</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Shop_m" name="Мастер по ремонту">
+        <bpmn:flowNodeRef>Shop_Check</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Found</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Need</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Fix</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Shop_s" name="Специалист по снабжению">
+        <bpmn:flowNodeRef>Shop_Order</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Delivery</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Recheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Match</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Mismatch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Shop_Correct</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Shop_Call" name="Заявка получена">
+      <bpmn:outgoing>Flow_Shop_Call_Intake</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Catch_Shop_Call" messageRef="Message_Call"/>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Shop_Intake" name="Зарегистрировать заявку">
+      <bpmn:documentation>Присвоить номер и создать карточку заказа по обращению клиента. Сохранить контакты, серийный номер, модель, симптомы неисправности и место осмотра.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Call_Intake</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Intake_Check</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="Assoc_Shop_Intake_Ticket">
+        <bpmn:targetRef>Ref_Shop_Ticket</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:subProcess id="Shop_Check" name="Провести диагностику">
+      <bpmn:documentation>Мастер осматривает технику в магазине или на дому. Обе ветви используют единый лист проверки. Система готовит заключение и передаёт результат на развилку «Дефект выявлен?».
+
+Таблица 1. Проблемы предметной области
+Подпроцесс | Проблема | Обоснование | Решение
+--- | --- | --- | ---
+Провести диагностику | Не определён порядок назначения | В ЛР 6 заявка сразу поступает на проверку. Загрузка и специализация мастера не учитываются. | Подбирать исполнителя по типу техники, адресу и доступности.
+Провести диагностику | Повторный ввод сведений | В ЛР 6 нет автоматического заполнения задания из заявки. При переписывании серийного номера результат можно отнести к чужому заказу. | Создавать задание из карточки и сохранять единый номер заказа.
+Провести диагностику | Ручная подготовка заключения | При переносе результатов осмотра в заключение можно пропустить работу или деталь. | Проверять полноту листа и формировать заключение по заполненным полям.
+
+Таблица 2. Элементы подпроцесса
+Элемент | Категория | Описание
+--- | --- | ---
+Назначить мастера и создать задание | Сервисная задача | Подобрать мастера по специализации, месту проверки и загрузке. Перенести модель, серийный номер и симптомы из карточки в задание с контрольным списком.
+Проверить технику в магазине | Ручная задача | Сверить маркировку устройства и проверить заявленную неисправность на рабочем месте мастера.
+Выехать и проверить технику на дому | Ручная задача | Осмотреть устройство по адресу из задания. Если нужен ремонт в мастерской, оформить приём техники у клиента.
+Заполнить лист проверки | Пользовательская задача | Записать результаты обязательных проверок, признак дефекта, коды работ и артикулы деталей. Форма блокирует отправку без обязательных полей.
+Сформировать заключение мастера | Сервисная задача | Собрать заключение из листа проверки. Сохранить результат в карточке и передать перечень работ и деталей для расчёта сметы.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Intake_Check</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Check_Found</bpmn:outgoing>
+      <bpmn:property id="Input_Shop_Ticket_Check" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="Assoc_Shop_Ticket_Check">
+        <bpmn:sourceRef>Ref_Shop_Ticket</bpmn:sourceRef>
+        <bpmn:targetRef>Input_Shop_Ticket_Check</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:laneSet id="LaneSet_Check">
+        <bpmn:lane id="Lane_Check_i" name="ИС магазина">
+          <bpmn:flowNodeRef>Check_Start</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Check_Assign</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Check_Where</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Check_Report</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Check_Done</bpmn:flowNodeRef>
+        </bpmn:lane>
+        <bpmn:lane id="Lane_Check_m" name="Мастер по ремонту">
+          <bpmn:flowNodeRef>Check_Store</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Check_Home</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Check_Merge</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Check_Findings</bpmn:flowNodeRef>
+        </bpmn:lane>
+      </bpmn:laneSet>
+      <bpmn:startEvent id="Check_Start" name="Заявка оформлена">
+        <bpmn:outgoing>Flow_Check_Start_Assign</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="Check_Assign" name="Назначить мастера и создать задание">
+        <bpmn:documentation>Подобрать мастера по специализации, месту проверки и загрузке. Перенести модель, серийный номер и симптомы из карточки в задание с контрольным списком.</bpmn:documentation>
+        <bpmn:incoming>Flow_Check_Start_Assign</bpmn:incoming>
+        <bpmn:outgoing>Flow_Check_Assign_Where</bpmn:outgoing>
+        <bpmn:property id="Input_Check_Ticket_Assign" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Check_Ticket_Assign">
+          <bpmn:sourceRef>Ref_Check_Ticket</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Check_Ticket_Assign</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Check_Assign_Plan">
+          <bpmn:targetRef>Ref_Check_Plan</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Check_Where" name="Где проверить технику?" default="Flow_Check_Where_Home">
+        <bpmn:incoming>Flow_Check_Assign_Where</bpmn:incoming>
+        <bpmn:outgoing>Flow_Check_Where_Store</bpmn:outgoing>
+        <bpmn:outgoing>Flow_Check_Where_Home</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:manualTask id="Check_Store" name="Проверить технику в магазине">
+        <bpmn:documentation>Сверить маркировку устройства и проверить заявленную неисправность на рабочем месте мастера.</bpmn:documentation>
+        <bpmn:incoming>Flow_Check_Where_Store</bpmn:incoming>
+        <bpmn:outgoing>Flow_Check_Store_Merge</bpmn:outgoing>
+      </bpmn:manualTask>
+      <bpmn:manualTask id="Check_Home" name="Выехать и проверить технику на дому">
+        <bpmn:documentation>Осмотреть устройство по адресу из задания. Если нужен ремонт в мастерской, оформить приём техники у клиента.</bpmn:documentation>
+        <bpmn:incoming>Flow_Check_Where_Home</bpmn:incoming>
+        <bpmn:outgoing>Flow_Check_Home_Merge</bpmn:outgoing>
+      </bpmn:manualTask>
+      <bpmn:exclusiveGateway id="Check_Merge">
+        <bpmn:incoming>Flow_Check_Store_Merge</bpmn:incoming>
+        <bpmn:incoming>Flow_Check_Home_Merge</bpmn:incoming>
+        <bpmn:outgoing>Flow_Check_Merge_Findings</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="Check_Findings" name="Заполнить лист проверки">
+        <bpmn:documentation>Записать результаты обязательных проверок, признак дефекта, коды работ и артикулы деталей. Форма блокирует отправку без обязательных полей.</bpmn:documentation>
+        <bpmn:incoming>Flow_Check_Merge_Findings</bpmn:incoming>
+        <bpmn:outgoing>Flow_Check_Findings_Report</bpmn:outgoing>
+        <bpmn:dataOutputAssociation id="Assoc_Check_Findings_Tests">
+          <bpmn:targetRef>Ref_Check_Tests</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:userTask>
+      <bpmn:serviceTask id="Check_Report" name="Сформировать заключение мастера">
+        <bpmn:documentation>Собрать заключение из листа проверки. Сохранить результат в карточке и передать перечень работ и деталей для расчёта сметы.</bpmn:documentation>
+        <bpmn:incoming>Flow_Check_Findings_Report</bpmn:incoming>
+        <bpmn:outgoing>Flow_Check_Report_Done</bpmn:outgoing>
+        <bpmn:property id="Input_Check_Tests_Report" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Check_Tests_Report">
+          <bpmn:sourceRef>Ref_Check_Tests</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Check_Tests_Report</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Check_Report_Conclusion">
+          <bpmn:targetRef>Ref_Check_Conclusion</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="Check_Done" name="Диагностика завершена">
+        <bpmn:incoming>Flow_Check_Report_Done</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:dataObject id="Data_Check_Ticket"/>
+      <bpmn:dataObjectReference id="Ref_Check_Ticket" name="Карточка заявки" dataObjectRef="Data_Check_Ticket"/>
+      <bpmn:dataObject id="Data_Check_Plan"/>
+      <bpmn:dataObjectReference id="Ref_Check_Plan" name="Задание мастеру" dataObjectRef="Data_Check_Plan"/>
+      <bpmn:dataObject id="Data_Check_Tests"/>
+      <bpmn:dataObjectReference id="Ref_Check_Tests" name="Лист проверки" dataObjectRef="Data_Check_Tests"/>
+      <bpmn:dataObject id="Data_Check_Conclusion"/>
+      <bpmn:dataObjectReference id="Ref_Check_Conclusion" name="Заключение мастера" dataObjectRef="Data_Check_Conclusion"/>
+      <bpmn:sequenceFlow id="Flow_Check_Start_Assign" sourceRef="Check_Start" targetRef="Check_Assign"/>
+      <bpmn:sequenceFlow id="Flow_Check_Assign_Where" sourceRef="Check_Assign" targetRef="Check_Where"/>
+      <bpmn:sequenceFlow id="Flow_Check_Where_Store" sourceRef="Check_Where" targetRef="Check_Store" name="В магазине">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">visit = false</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_Check_Where_Home" sourceRef="Check_Where" targetRef="Check_Home" name="На дому"/>
+      <bpmn:sequenceFlow id="Flow_Check_Store_Merge" sourceRef="Check_Store" targetRef="Check_Merge"/>
+      <bpmn:sequenceFlow id="Flow_Check_Home_Merge" sourceRef="Check_Home" targetRef="Check_Merge"/>
+      <bpmn:sequenceFlow id="Flow_Check_Merge_Findings" sourceRef="Check_Merge" targetRef="Check_Findings"/>
+      <bpmn:sequenceFlow id="Flow_Check_Findings_Report" sourceRef="Check_Findings" targetRef="Check_Report"/>
+      <bpmn:sequenceFlow id="Flow_Check_Report_Done" sourceRef="Check_Report" targetRef="Check_Done"/>
+    </bpmn:subProcess>
+    <bpmn:exclusiveGateway id="Shop_Found" name="Дефект выявлен?" default="Flow_Shop_Found_Return">
+      <bpmn:incoming>Flow_Shop_Check_Found</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Found_Return</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Shop_Found_Quote</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Shop_Return" name="Выдать заключение и вернуть технику">
+      <bpmn:documentation>Передать заключение клиенту и отметить возврат в карточке. При осмотре на дому устройство остаётся у клиента. Система закроет заявку без оплаты.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Found_Return</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Return_NoFault</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Shop_NoFault" name="Дефекта нет">
+      <bpmn:incoming>Flow_Shop_Return_NoFault</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="Shop_Quote" name="Согласовать смету">
+      <bpmn:documentation>Система рассчитывает смету и регистрирует решение по её текущей версии. Только запрос на пересчёт требует участия приёмщика. На внешней границе подпроцесса установлен общий таймер 48 часов.
+
+Таблица 1. Проблемы предметной области
+Подпроцесс | Проблема | Обоснование | Решение
+--- | --- | --- | ---
+Согласовать смету | Ручной расчёт | Приёмщик собирает цены и сроки вручную. При повторном расчёте легко использовать устаревшие данные. | Рассчитывать сумму и срок по тарифам, остаткам и загрузке.
+Согласовать смету | Ответ не связан с версией | После пересчёта можно принять согласие по устаревшей цене. | Передавать ссылку на конкретную версию и блокировать предыдущую.
+Согласовать смету | Не ограничено ожидание | В ЛР 6 процесс остаётся у приёмщика до ответа клиента. Задержку нельзя обнаружить по модели. | Напоминать через 24 часа ожидания и прерывать согласование через 48 часов от его начала.
+
+Таблица 2. Элементы подпроцесса
+Элемент | Категория | Описание
+--- | --- | ---
+Рассчитать стоимость и срок ремонта | Сервисная задача | Загрузить работы и детали из заключения, применить тарифы и остатки склада. Рассчитать срок с учётом загрузки мастера. Для каждой редакции создать новую версию сметы.
+Отправить смету клиенту | Сервисная задача | Отправить ссылку на действующую версию с суммой, сроком и вариантами ответа. При пересчёте отменить старую ссылку.
+Получить решение клиента | Получение сообщения | Связать ответ с номером заказа и версией сметы. Допустимы согласие, отказ или замечания для пересчёта.
+24 часа | Граничный таймер | Через 24 часа ожидания напомнить о смете один раз. Ожидание решения продолжается.
+Напомнить клиенту о смете | Сервисная задача | Проверить актуальность версии и направить ссылку с оставшимся сроком. Общий срок 48 часов не продлевается.
+Уточнить состав работ с мастером | Пользовательская задача | Сопоставить замечания клиента с заключением и отметить согласованные изменения в перечне работ. Передать исправления на повторный расчёт.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Found_Quote</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Quote_Agreed</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="Assoc_Shop_Quote_Estimate">
+        <bpmn:targetRef>Ref_Shop_Estimate</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="Assoc_Shop_Quote_List">
+        <bpmn:targetRef>Ref_Shop_List</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:laneSet id="LaneSet_Quote">
+        <bpmn:lane id="Lane_Quote_i" name="ИС магазина">
+          <bpmn:flowNodeRef>Quote_Start</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Quote_Merge</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Quote_Calculate</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Quote_Send</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Quote_Answer</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Quote_Reminder</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Quote_Notify</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Quote_Notified</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Quote_Revise</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Quote_Done</bpmn:flowNodeRef>
+        </bpmn:lane>
+        <bpmn:lane id="Lane_Quote_a" name="Приёмщик">
+          <bpmn:flowNodeRef>Quote_Changes</bpmn:flowNodeRef>
+        </bpmn:lane>
+      </bpmn:laneSet>
+      <bpmn:startEvent id="Quote_Start" name="Дефект выявлен">
+        <bpmn:outgoing>Flow_Quote_Start_Merge</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:exclusiveGateway id="Quote_Merge">
+        <bpmn:incoming>Flow_Quote_Start_Merge</bpmn:incoming>
+        <bpmn:incoming>Flow_Quote_Changes_Merge</bpmn:incoming>
+        <bpmn:outgoing>Flow_Quote_Merge_Calculate</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="Quote_Calculate" name="Рассчитать стоимость и срок ремонта">
+        <bpmn:documentation>Загрузить работы и детали из заключения, применить тарифы и остатки склада. Рассчитать срок с учётом загрузки мастера. Для каждой редакции создать новую версию сметы.</bpmn:documentation>
+        <bpmn:incoming>Flow_Quote_Merge_Calculate</bpmn:incoming>
+        <bpmn:outgoing>Flow_Quote_Calculate_Send</bpmn:outgoing>
+        <bpmn:property id="Input_Quote_Report_Calculate" name="__targetRef_placeholder"/>
+        <bpmn:property id="Input_Quote_Amend_Calculate" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Quote_Report_Calculate">
+          <bpmn:sourceRef>Ref_Quote_Report</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Quote_Report_Calculate</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataInputAssociation id="Assoc_Quote_Amend_Calculate">
+          <bpmn:sourceRef>Ref_Quote_Amend</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Quote_Amend_Calculate</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Quote_Calculate_Estimate">
+          <bpmn:targetRef>Ref_Quote_Estimate</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="Quote_Send" name="Отправить смету клиенту">
+        <bpmn:documentation>Отправить ссылку на действующую версию с суммой, сроком и вариантами ответа. При пересчёте отменить старую ссылку.</bpmn:documentation>
+        <bpmn:incoming>Flow_Quote_Calculate_Send</bpmn:incoming>
+        <bpmn:outgoing>Flow_Quote_Send_Answer</bpmn:outgoing>
+        <bpmn:property id="Input_Quote_Estimate_Send" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Quote_Estimate_Send">
+          <bpmn:sourceRef>Ref_Quote_Estimate</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Quote_Estimate_Send</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:receiveTask id="Quote_Answer" name="Получить решение клиента" messageRef="Message_Decision">
+        <bpmn:documentation>Связать ответ с номером заказа и версией сметы. Допустимы согласие, отказ или замечания для пересчёта.</bpmn:documentation>
+        <bpmn:incoming>Flow_Quote_Send_Answer</bpmn:incoming>
+        <bpmn:outgoing>Flow_Quote_Answer_Revise</bpmn:outgoing>
+        <bpmn:dataOutputAssociation id="Assoc_Quote_Answer_Decision">
+          <bpmn:targetRef>Ref_Quote_Decision</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:receiveTask>
+      <bpmn:boundaryEvent id="Quote_Reminder" name="24 часа" attachedToRef="Quote_Answer" cancelActivity="false">
+        <bpmn:documentation>Через 24 часа ожидания напомнить о смете один раз. Ожидание решения продолжается.</bpmn:documentation>
+        <bpmn:outgoing>Flow_Quote_Reminder_Notify</bpmn:outgoing>
+        <bpmn:timerEventDefinition id="Timer_Quote_Reminder">
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT24H</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:serviceTask id="Quote_Notify" name="Напомнить клиенту о смете">
+        <bpmn:documentation>Проверить актуальность версии и направить ссылку с оставшимся сроком. Общий срок 48 часов не продлевается.</bpmn:documentation>
+        <bpmn:incoming>Flow_Quote_Reminder_Notify</bpmn:incoming>
+        <bpmn:outgoing>Flow_Quote_Notify_Notified</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="Quote_Notified" name="Напоминание отправлено">
+        <bpmn:incoming>Flow_Quote_Notify_Notified</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:exclusiveGateway id="Quote_Revise" name="Нужен пересчёт?" default="Flow_Quote_Revise_Done">
+        <bpmn:incoming>Flow_Quote_Answer_Revise</bpmn:incoming>
+        <bpmn:outgoing>Flow_Quote_Revise_Done</bpmn:outgoing>
+        <bpmn:outgoing>Flow_Quote_Revise_Changes</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="Quote_Changes" name="Уточнить состав работ с мастером">
+        <bpmn:documentation>Сопоставить замечания клиента с заключением и отметить согласованные изменения в перечне работ. Передать исправления на повторный расчёт.</bpmn:documentation>
+        <bpmn:incoming>Flow_Quote_Revise_Changes</bpmn:incoming>
+        <bpmn:outgoing>Flow_Quote_Changes_Merge</bpmn:outgoing>
+        <bpmn:dataOutputAssociation id="Assoc_Quote_Changes_Amend">
+          <bpmn:targetRef>Ref_Quote_Amend</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:userTask>
+      <bpmn:endEvent id="Quote_Done" name="Решение принято">
+        <bpmn:incoming>Flow_Quote_Revise_Done</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:dataObject id="Data_Quote_Report"/>
+      <bpmn:dataObjectReference id="Ref_Quote_Report" name="Заключение мастера" dataObjectRef="Data_Quote_Report"/>
+      <bpmn:dataObject id="Data_Quote_Estimate"/>
+      <bpmn:dataObjectReference id="Ref_Quote_Estimate" name="Версия сметы" dataObjectRef="Data_Quote_Estimate"/>
+      <bpmn:dataObject id="Data_Quote_Decision"/>
+      <bpmn:dataObjectReference id="Ref_Quote_Decision" name="Ответ клиента" dataObjectRef="Data_Quote_Decision"/>
+      <bpmn:dataObject id="Data_Quote_Amend"/>
+      <bpmn:dataObjectReference id="Ref_Quote_Amend" name="Изменения к смете" dataObjectRef="Data_Quote_Amend"/>
+      <bpmn:sequenceFlow id="Flow_Quote_Start_Merge" sourceRef="Quote_Start" targetRef="Quote_Merge"/>
+      <bpmn:sequenceFlow id="Flow_Quote_Merge_Calculate" sourceRef="Quote_Merge" targetRef="Quote_Calculate"/>
+      <bpmn:sequenceFlow id="Flow_Quote_Calculate_Send" sourceRef="Quote_Calculate" targetRef="Quote_Send"/>
+      <bpmn:sequenceFlow id="Flow_Quote_Send_Answer" sourceRef="Quote_Send" targetRef="Quote_Answer"/>
+      <bpmn:sequenceFlow id="Flow_Quote_Answer_Revise" sourceRef="Quote_Answer" targetRef="Quote_Revise"/>
+      <bpmn:sequenceFlow id="Flow_Quote_Revise_Done" sourceRef="Quote_Revise" targetRef="Quote_Done" name="Нет"/>
+      <bpmn:sequenceFlow id="Flow_Quote_Revise_Changes" sourceRef="Quote_Revise" targetRef="Quote_Changes" name="Да">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">decision = "revise"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_Quote_Changes_Merge" sourceRef="Quote_Changes" targetRef="Quote_Merge"/>
+      <bpmn:sequenceFlow id="Flow_Quote_Reminder_Notify" sourceRef="Quote_Reminder" targetRef="Quote_Notify"/>
+      <bpmn:sequenceFlow id="Flow_Quote_Notify_Notified" sourceRef="Quote_Notify" targetRef="Quote_Notified"/>
+    </bpmn:subProcess>
+    <bpmn:boundaryEvent id="Shop_Limit" name="48 часов" attachedToRef="Shop_Quote" cancelActivity="true">
+      <bpmn:documentation>Если за 48 часов согласование не завершено, аннулировать действующую смету и перейти к возврату. Срок не сбрасывается при пересчёте.</bpmn:documentation>
+      <bpmn:outgoing>Flow_Shop_Limit_CancelJoin</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="Timer_Shop_Limit">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT48H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="Shop_Agreed" name="Смета одобрена?" default="Flow_Shop_Agreed_CancelJoin">
+      <bpmn:incoming>Flow_Shop_Quote_Agreed</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Agreed_CancelJoin</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Shop_Agreed_Need</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Shop_CancelJoin">
+      <bpmn:incoming>Flow_Shop_Limit_CancelJoin</bpmn:incoming>
+      <bpmn:incoming>Flow_Shop_Agreed_CancelJoin</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_CancelJoin_Cancel</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Shop_Cancel" name="Подтвердить возврат техники">
+      <bpmn:documentation>Уточнить причину завершения по карточке заказа. Вернуть устройство без ремонта и зафиксировать возврат либо подтвердить, что техника осталась у клиента.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_CancelJoin_Cancel</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Cancel_Archive</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Shop_Archive" name="Закрыть заявку и уведомить клиента">
+      <bpmn:documentation>Сохранить основание закрытия (отказ или истечение срока), заблокировать оплату по смете и отправить клиенту итоговый статус.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Cancel_Archive</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Archive_Declined</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Shop_Declined" name="Заказ закрыт без ремонта">
+      <bpmn:incoming>Flow_Shop_Archive_Declined</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="Shop_Need" name="Нужны запчасти?" default="Flow_Shop_Need_Join">
+      <bpmn:incoming>Flow_Shop_Agreed_Need</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Need_Order</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Shop_Need_Join</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Shop_Order" name="Заказать детали на складе">
+      <bpmn:documentation>По согласованной смете передать на склад номер заказа, артикулы и количество деталей. Сохранить идентификатор заявки на выдачу.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Need_Order</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Order_Delivery</bpmn:outgoing>
+      <bpmn:property id="Input_Shop_List_Order" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="Assoc_Shop_List_Order">
+        <bpmn:sourceRef>Ref_Shop_List</bpmn:sourceRef>
+        <bpmn:targetRef>Input_Shop_List_Order</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:receiveTask id="Shop_Delivery" name="Получить накладную склада" messageRef="Message_Issued">
+      <bpmn:documentation>Принять электронное подтверждение выдачи с номером заказа, артикулами и количеством фактически выданных деталей.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Order_Delivery</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Delivery_Recheck</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="Assoc_Shop_Delivery_Invoice">
+        <bpmn:targetRef>Ref_Shop_Invoice</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:receiveTask>
+    <bpmn:exclusiveGateway id="Shop_Recheck">
+      <bpmn:incoming>Flow_Shop_Delivery_Recheck</bpmn:incoming>
+      <bpmn:incoming>Flow_Shop_Correct_Recheck</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Recheck_Match</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Shop_Match" name="Сверить поставку с заказом">
+      <bpmn:documentation>Сопоставить номер заказа, артикулы и количество деталей в накладной со сметой. При несовпадении выдать ошибку поставки. К ремонту допускается только полный комплект.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Recheck_Match</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Match_Join</bpmn:outgoing>
+      <bpmn:property id="Input_Shop_Invoice_Match" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="Assoc_Shop_Invoice_Match">
+        <bpmn:sourceRef>Ref_Shop_Invoice</bpmn:sourceRef>
+        <bpmn:targetRef>Input_Shop_Invoice_Match</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Assoc_Shop_Match_Record">
+        <bpmn:targetRef>Ref_Shop_Record</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Shop_Mismatch" name="Ошибка поставки" attachedToRef="Shop_Match" cancelActivity="true">
+      <bpmn:documentation>Прервать сверку и направить специалисту перечень расхождений.</bpmn:documentation>
+      <bpmn:outgoing>Flow_Shop_Mismatch_Correct</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="Catch_Shop_Mismatch" errorRef="Error_Supply"/>
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="Shop_Correct" name="Устранить расхождения со складом">
+      <bpmn:documentation>Запросить недостающие позиции или исправление накладной. После получения исправленных данных повторить автоматическую сверку.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Mismatch_Correct</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Correct_Recheck</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Shop_Join">
+      <bpmn:incoming>Flow_Shop_Need_Join</bpmn:incoming>
+      <bpmn:incoming>Flow_Shop_Match_Join</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Join_Fix</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="Shop_Fix" name="Отремонтировать и проверить технику">
+      <bpmn:documentation>К выдаче допускается техника с положительным протоколом. Если испытание не пройдено, мастер разбирает причину отклонения и проводит повторный ремонт с обязательной проверкой.
+
+Таблица 1. Проблемы предметной области
+Подпроцесс | Проблема | Обоснование | Решение
+--- | --- | --- | ---
+Отремонтировать и проверить технику | Заказ-наряд без источника | В ЛР 6 заказ-наряд подан на вход ремонта, но не показано, кто переносит в него утверждённые работы. | Создавать заказ-наряд на основании одобренной сметы и сведений о выдаче деталей.
+Отремонтировать и проверить технику | Результат теста фиксируется вручную | При переносе показаний с испытательного стенда возможны ошибки и пропуски. | Автоматически сравнивать измерения с допусками и сохранять протокол каждой попытки.
+Отремонтировать и проверить технику | Возврат к ремонту без анализа | При провале испытания мастер снова разбирает устройство без отдельного разбора причин. | Согласовывать план доработки по выявленным отклонениям, затем повторять контроль.
+
+Таблица 2. Элементы подпроцесса
+Элемент | Категория | Описание
+--- | --- | ---
+Сформировать заказ-наряд | Сервисная задача | Взять утверждённые работы из сметы и добавить выданные детали, если они потребовались. Подобрать план испытаний по модели и типу неисправности.
+Подготовить технику к ремонту | Ручная задача | Сверить устройство с заказом, разобрать его и подготовить к указанным работам.
+Устранить неисправность | Ручная задача | Выполнить работы по заказу-наряду и установить необходимые детали. При доработке учесть причину отрицательного теста.
+Собрать и испытать технику | Ручная задача | Собрать устройство и провести контрольные испытания по плану. Стенд передаёт измерения с номером заказа.
+Сверить измерения и записать результат | Сервисная задача | Сравнить показания стенда с допусками плана испытаний. Записать номер попытки, измерения, отклонения и итог проверки в протокол.
+Согласовать доработку со старшим мастером | Пользовательская задача | По протоколу определить причину отклонения и согласовать с ответственным мастером план доработки в рамках утверждённой сметы. Повторить испытания до выдачи.</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Join_Fix</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Fix_Issue</bpmn:outgoing>
+      <bpmn:property id="Input_Shop_Record_Fix" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="Assoc_Shop_Record_Fix">
+        <bpmn:sourceRef>Ref_Shop_Record</bpmn:sourceRef>
+        <bpmn:targetRef>Input_Shop_Record_Fix</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Assoc_Shop_Fix_Protocol">
+        <bpmn:targetRef>Ref_Shop_Protocol</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:laneSet id="LaneSet_Fix">
+        <bpmn:lane id="Lane_Fix_i" name="ИС магазина">
+          <bpmn:flowNodeRef>Fix_Start</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Fix_Build</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Fix_Check</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Fix_Pass</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Fix_Done</bpmn:flowNodeRef>
+        </bpmn:lane>
+        <bpmn:lane id="Lane_Fix_m" name="Мастер по ремонту">
+          <bpmn:flowNodeRef>Fix_Merge</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Fix_Prepare</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Fix_Repair</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Fix_Test</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Fix_Review</bpmn:flowNodeRef>
+        </bpmn:lane>
+      </bpmn:laneSet>
+      <bpmn:startEvent id="Fix_Start" name="Ремонт разрешён">
+        <bpmn:outgoing>Flow_Fix_Start_Build</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="Fix_Build" name="Сформировать заказ-наряд">
+        <bpmn:documentation>Взять утверждённые работы из сметы и добавить выданные детали, если они потребовались. Подобрать план испытаний по модели и типу неисправности.</bpmn:documentation>
+        <bpmn:incoming>Flow_Fix_Start_Build</bpmn:incoming>
+        <bpmn:outgoing>Flow_Fix_Build_Merge</bpmn:outgoing>
+        <bpmn:property id="Input_Fix_Estimate_Build" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Fix_Estimate_Build">
+          <bpmn:sourceRef>Ref_Fix_Estimate</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Fix_Estimate_Build</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Fix_Build_Order">
+          <bpmn:targetRef>Ref_Fix_Order</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Fix_Build_Plan">
+          <bpmn:targetRef>Ref_Fix_Plan</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Fix_Merge">
+        <bpmn:incoming>Flow_Fix_Build_Merge</bpmn:incoming>
+        <bpmn:incoming>Flow_Fix_Review_Merge</bpmn:incoming>
+        <bpmn:outgoing>Flow_Fix_Merge_Prepare</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:manualTask id="Fix_Prepare" name="Подготовить технику к ремонту">
+        <bpmn:documentation>Сверить устройство с заказом, разобрать его и подготовить к указанным работам.</bpmn:documentation>
+        <bpmn:incoming>Flow_Fix_Merge_Prepare</bpmn:incoming>
+        <bpmn:outgoing>Flow_Fix_Prepare_Repair</bpmn:outgoing>
+        <bpmn:property id="Input_Fix_Order_Prepare" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Fix_Order_Prepare">
+          <bpmn:sourceRef>Ref_Fix_Order</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Fix_Order_Prepare</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+      </bpmn:manualTask>
+      <bpmn:manualTask id="Fix_Repair" name="Устранить неисправность">
+        <bpmn:documentation>Выполнить работы по заказу-наряду и установить необходимые детали. При доработке учесть причину отрицательного теста.</bpmn:documentation>
+        <bpmn:incoming>Flow_Fix_Prepare_Repair</bpmn:incoming>
+        <bpmn:outgoing>Flow_Fix_Repair_Test</bpmn:outgoing>
+        <bpmn:property id="Input_Fix_Rework_Repair" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Fix_Rework_Repair">
+          <bpmn:sourceRef>Ref_Fix_Rework</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Fix_Rework_Repair</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+      </bpmn:manualTask>
+      <bpmn:manualTask id="Fix_Test" name="Собрать и испытать технику">
+        <bpmn:documentation>Собрать устройство и провести контрольные испытания по плану. Стенд передаёт измерения с номером заказа.</bpmn:documentation>
+        <bpmn:incoming>Flow_Fix_Repair_Test</bpmn:incoming>
+        <bpmn:outgoing>Flow_Fix_Test_Check</bpmn:outgoing>
+        <bpmn:property id="Input_Fix_Plan_Test" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Fix_Plan_Test">
+          <bpmn:sourceRef>Ref_Fix_Plan</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Fix_Plan_Test</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Fix_Test_Reading">
+          <bpmn:targetRef>Ref_Fix_Reading</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:manualTask>
+      <bpmn:serviceTask id="Fix_Check" name="Сверить измерения и записать результат">
+        <bpmn:documentation>Сравнить показания стенда с допусками плана испытаний. Записать номер попытки, измерения, отклонения и итог проверки в протокол.</bpmn:documentation>
+        <bpmn:incoming>Flow_Fix_Test_Check</bpmn:incoming>
+        <bpmn:outgoing>Flow_Fix_Check_Pass</bpmn:outgoing>
+        <bpmn:property id="Input_Fix_Reading_Check" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Fix_Reading_Check">
+          <bpmn:sourceRef>Ref_Fix_Reading</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Fix_Reading_Check</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Fix_Check_Protocol">
+          <bpmn:targetRef>Ref_Fix_Protocol</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Fix_Pass" name="Тест пройден?" default="Flow_Fix_Pass_Review">
+        <bpmn:incoming>Flow_Fix_Check_Pass</bpmn:incoming>
+        <bpmn:outgoing>Flow_Fix_Pass_Done</bpmn:outgoing>
+        <bpmn:outgoing>Flow_Fix_Pass_Review</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="Fix_Done" name="Техника исправна">
+        <bpmn:incoming>Flow_Fix_Pass_Done</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:userTask id="Fix_Review" name="Согласовать доработку со старшим мастером">
+        <bpmn:documentation>По протоколу определить причину отклонения и согласовать с ответственным мастером план доработки в рамках утверждённой сметы. Повторить испытания до выдачи.</bpmn:documentation>
+        <bpmn:incoming>Flow_Fix_Pass_Review</bpmn:incoming>
+        <bpmn:outgoing>Flow_Fix_Review_Merge</bpmn:outgoing>
+        <bpmn:dataOutputAssociation id="Assoc_Fix_Review_Rework">
+          <bpmn:targetRef>Ref_Fix_Rework</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:userTask>
+      <bpmn:dataObject id="Data_Fix_Estimate"/>
+      <bpmn:dataObjectReference id="Ref_Fix_Estimate" name="Согласованная смета" dataObjectRef="Data_Fix_Estimate"/>
+      <bpmn:dataObject id="Data_Fix_Order"/>
+      <bpmn:dataObjectReference id="Ref_Fix_Order" name="Заказ-наряд" dataObjectRef="Data_Fix_Order"/>
+      <bpmn:dataObject id="Data_Fix_Plan"/>
+      <bpmn:dataObjectReference id="Ref_Fix_Plan" name="План испытаний" dataObjectRef="Data_Fix_Plan"/>
+      <bpmn:dataObject id="Data_Fix_Reading"/>
+      <bpmn:dataObjectReference id="Ref_Fix_Reading" name="Показания стенда" dataObjectRef="Data_Fix_Reading"/>
+      <bpmn:dataObject id="Data_Fix_Protocol"/>
+      <bpmn:dataObjectReference id="Ref_Fix_Protocol" name="Протокол испытаний" dataObjectRef="Data_Fix_Protocol"/>
+      <bpmn:dataObject id="Data_Fix_Rework"/>
+      <bpmn:dataObjectReference id="Ref_Fix_Rework" name="План доработки" dataObjectRef="Data_Fix_Rework"/>
+      <bpmn:sequenceFlow id="Flow_Fix_Start_Build" sourceRef="Fix_Start" targetRef="Fix_Build"/>
+      <bpmn:sequenceFlow id="Flow_Fix_Build_Merge" sourceRef="Fix_Build" targetRef="Fix_Merge"/>
+      <bpmn:sequenceFlow id="Flow_Fix_Merge_Prepare" sourceRef="Fix_Merge" targetRef="Fix_Prepare"/>
+      <bpmn:sequenceFlow id="Flow_Fix_Prepare_Repair" sourceRef="Fix_Prepare" targetRef="Fix_Repair"/>
+      <bpmn:sequenceFlow id="Flow_Fix_Repair_Test" sourceRef="Fix_Repair" targetRef="Fix_Test"/>
+      <bpmn:sequenceFlow id="Flow_Fix_Test_Check" sourceRef="Fix_Test" targetRef="Fix_Check"/>
+      <bpmn:sequenceFlow id="Flow_Fix_Check_Pass" sourceRef="Fix_Check" targetRef="Fix_Pass"/>
+      <bpmn:sequenceFlow id="Flow_Fix_Pass_Done" sourceRef="Fix_Pass" targetRef="Fix_Done" name="Да">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">testPassed = true</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="Flow_Fix_Pass_Review" sourceRef="Fix_Pass" targetRef="Fix_Review" name="Нет"/>
+      <bpmn:sequenceFlow id="Flow_Fix_Review_Merge" sourceRef="Fix_Review" targetRef="Fix_Merge"/>
+    </bpmn:subProcess>
+    <bpmn:subProcess id="Shop_Issue" name="Принять оплату и выдать технику">
+      <bpmn:documentation>Уведомление отправляется после успешных испытаний. При отклонении платежа приёмщик помогает клиенту повторить оплату. Без успешной проверки суммы и подписанного акта заказ не закрывается.
+
+Таблица 1. Проблемы предметной области
+Подпроцесс | Проблема | Обоснование | Решение
+--- | --- | --- | ---
+Принять оплату и выдать технику | Уведомление зависит от приёмщика | Между успешным тестом и звонком клиенту может пройти значительное время. | Отправлять уведомление по результату контрольного испытания.
+Принять оплату и выдать технику | Не обработан отказ в оплате | В ЛР 6 после приёма платежа сразу оформляются документы. При отклонении платежа дальнейшие действия не определены. | Проверять статус и сумму, при ошибке блокировать выдачу и возвращаться к оплате.
+Принять оплату и выдать технику | Дублирование данных при выдаче | Сведения о работах и оплате повторно вносятся в документы и историю ремонта. Это создаёт риск расхождений. | Формировать акт и чек по данным заказа, автоматически сохранять историю после подписания.
+
+Таблица 2. Элементы подпроцесса
+Элемент | Категория | Описание
+--- | --- | ---
+Сообщить клиенту о готовности | Сервисная задача | По положительному протоколу установить статус готовности и отправить клиенту номер заказа, сумму из сметы и инструкцию по оплате.
+Получить распоряжение на оплату | Получение сообщения | Принять от клиента подтверждение оплаты выбранным способом. Для повторной попытки дождаться нового подтверждения.
+Провести и проверить платёж | Сервисная задача | Передать заказ в платёжный сервис. Сверить номер заказа, сумму по смете и успешный статус операции. При отказе или расхождении прервать обработку. Исключить повторное списание по уже оплаченному заказу.
+Ошибка оплаты | Граничная ошибка | Остановить выдачу. Передать приёмщику причину отказа и номер заказа для сверки оплаты.
+Уточнить способ оплаты с клиентом | Пользовательская задача | Проверить статус предыдущей операции и устранить причину отказа. Если платёж не прошёл, предложить клиенту иной способ оплаты и повторить запрос подтверждения.
+Оформить чек и акт работ | Сервисная задача | После успешного платежа получить чек от кассы, заполнить акт по заказу-наряду и протоколу. Передать комплект документов приёмщику.
+Выдать технику и получить подпись | Пользовательская задача | Продемонстрировать работоспособность, вручить клиенту устройство, акт и чек. Зарегистрировать подписанный акт в карточке заказа.
+Закрыть заказ и сохранить историю | Сервисная задача | После подписания акта сохранить дату выдачи, платёж, чек, протокол и акт в истории ремонта. Установить статус «Закрыт».</bpmn:documentation>
+      <bpmn:incoming>Flow_Shop_Fix_Issue</bpmn:incoming>
+      <bpmn:outgoing>Flow_Shop_Issue_Done</bpmn:outgoing>
+      <bpmn:property id="Input_Shop_Protocol_Issue" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="Assoc_Shop_Protocol_Issue">
+        <bpmn:sourceRef>Ref_Shop_Protocol</bpmn:sourceRef>
+        <bpmn:targetRef>Input_Shop_Protocol_Issue</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:laneSet id="LaneSet_Issue">
+        <bpmn:lane id="Lane_Issue_i" name="ИС магазина">
+          <bpmn:flowNodeRef>Issue_Start</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Issue_Notify</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Issue_Merge</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Issue_Payment</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Issue_Verify</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Issue_Failed</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Issue_Generate</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Issue_Archive</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Issue_Done</bpmn:flowNodeRef>
+        </bpmn:lane>
+        <bpmn:lane id="Lane_Issue_a" name="Приёмщик">
+          <bpmn:flowNodeRef>Issue_Retry</bpmn:flowNodeRef>
+          <bpmn:flowNodeRef>Issue_Handover</bpmn:flowNodeRef>
+        </bpmn:lane>
+      </bpmn:laneSet>
+      <bpmn:startEvent id="Issue_Start" name="Тест пройден">
+        <bpmn:outgoing>Flow_Issue_Start_Notify</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="Issue_Notify" name="Сообщить клиенту о готовности">
+        <bpmn:documentation>По положительному протоколу установить статус готовности и отправить клиенту номер заказа, сумму из сметы и инструкцию по оплате.</bpmn:documentation>
+        <bpmn:incoming>Flow_Issue_Start_Notify</bpmn:incoming>
+        <bpmn:outgoing>Flow_Issue_Notify_Merge</bpmn:outgoing>
+        <bpmn:property id="Input_Issue_Test_Notify" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Issue_Test_Notify">
+          <bpmn:sourceRef>Ref_Issue_Test</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Issue_Test_Notify</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:exclusiveGateway id="Issue_Merge">
+        <bpmn:incoming>Flow_Issue_Notify_Merge</bpmn:incoming>
+        <bpmn:incoming>Flow_Issue_Retry_Merge</bpmn:incoming>
+        <bpmn:outgoing>Flow_Issue_Merge_Payment</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:receiveTask id="Issue_Payment" name="Получить распоряжение на оплату" messageRef="Message_Pay">
+        <bpmn:documentation>Принять от клиента подтверждение оплаты выбранным способом. Для повторной попытки дождаться нового подтверждения.</bpmn:documentation>
+        <bpmn:incoming>Flow_Issue_Merge_Payment</bpmn:incoming>
+        <bpmn:outgoing>Flow_Issue_Payment_Verify</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:serviceTask id="Issue_Verify" name="Провести и проверить платёж">
+        <bpmn:documentation>Передать заказ в платёжный сервис. Сверить номер заказа, сумму по смете и успешный статус операции. При отказе или расхождении прервать обработку. Исключить повторное списание по уже оплаченному заказу.</bpmn:documentation>
+        <bpmn:incoming>Flow_Issue_Payment_Verify</bpmn:incoming>
+        <bpmn:outgoing>Flow_Issue_Verify_Generate</bpmn:outgoing>
+        <bpmn:property id="Input_Issue_Price_Verify" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Issue_Price_Verify">
+          <bpmn:sourceRef>Ref_Issue_Price</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Issue_Price_Verify</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Issue_Verify_Receipt">
+          <bpmn:targetRef>Ref_Issue_Receipt</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:boundaryEvent id="Issue_Failed" name="Ошибка оплаты" attachedToRef="Issue_Verify" cancelActivity="true">
+        <bpmn:documentation>Остановить выдачу. Передать приёмщику причину отказа и номер заказа для сверки оплаты.</bpmn:documentation>
+        <bpmn:outgoing>Flow_Issue_Failed_Retry</bpmn:outgoing>
+        <bpmn:errorEventDefinition id="Catch_Issue_Failed" errorRef="Error_Pay"/>
+      </bpmn:boundaryEvent>
+      <bpmn:userTask id="Issue_Retry" name="Уточнить способ оплаты с клиентом">
+        <bpmn:documentation>Проверить статус предыдущей операции и устранить причину отказа. Если платёж не прошёл, предложить клиенту иной способ оплаты и повторить запрос подтверждения.</bpmn:documentation>
+        <bpmn:incoming>Flow_Issue_Failed_Retry</bpmn:incoming>
+        <bpmn:outgoing>Flow_Issue_Retry_Merge</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:serviceTask id="Issue_Generate" name="Оформить чек и акт работ">
+        <bpmn:documentation>После успешного платежа получить чек от кассы, заполнить акт по заказу-наряду и протоколу. Передать комплект документов приёмщику.</bpmn:documentation>
+        <bpmn:incoming>Flow_Issue_Verify_Generate</bpmn:incoming>
+        <bpmn:outgoing>Flow_Issue_Generate_Handover</bpmn:outgoing>
+        <bpmn:property id="Input_Issue_Receipt_Generate" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Issue_Receipt_Generate">
+          <bpmn:sourceRef>Ref_Issue_Receipt</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Issue_Receipt_Generate</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Issue_Generate_Act">
+          <bpmn:targetRef>Ref_Issue_Act</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:userTask id="Issue_Handover" name="Выдать технику и получить подпись">
+        <bpmn:documentation>Продемонстрировать работоспособность, вручить клиенту устройство, акт и чек. Зарегистрировать подписанный акт в карточке заказа.</bpmn:documentation>
+        <bpmn:incoming>Flow_Issue_Generate_Handover</bpmn:incoming>
+        <bpmn:outgoing>Flow_Issue_Handover_Archive</bpmn:outgoing>
+        <bpmn:property id="Input_Issue_Act_Handover" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Issue_Act_Handover">
+          <bpmn:sourceRef>Ref_Issue_Act</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Issue_Act_Handover</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Issue_Handover_Signed">
+          <bpmn:targetRef>Ref_Issue_Signed</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:userTask>
+      <bpmn:serviceTask id="Issue_Archive" name="Закрыть заказ и сохранить историю">
+        <bpmn:documentation>После подписания акта сохранить дату выдачи, платёж, чек, протокол и акт в истории ремонта. Установить статус «Закрыт».</bpmn:documentation>
+        <bpmn:incoming>Flow_Issue_Handover_Archive</bpmn:incoming>
+        <bpmn:outgoing>Flow_Issue_Archive_Done</bpmn:outgoing>
+        <bpmn:property id="Input_Issue_Signed_Archive" name="__targetRef_placeholder"/>
+        <bpmn:dataInputAssociation id="Assoc_Issue_Signed_Archive">
+          <bpmn:sourceRef>Ref_Issue_Signed</bpmn:sourceRef>
+          <bpmn:targetRef>Input_Issue_Signed_Archive</bpmn:targetRef>
+        </bpmn:dataInputAssociation>
+        <bpmn:dataOutputAssociation id="Assoc_Issue_Archive_Record">
+          <bpmn:targetRef>Ref_Issue_Record</bpmn:targetRef>
+        </bpmn:dataOutputAssociation>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="Issue_Done" name="Заказ закрыт">
+        <bpmn:incoming>Flow_Issue_Archive_Done</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:dataObject id="Data_Issue_Test"/>
+      <bpmn:dataObjectReference id="Ref_Issue_Test" name="Протокол испытаний" dataObjectRef="Data_Issue_Test"/>
+      <bpmn:dataObject id="Data_Issue_Price"/>
+      <bpmn:dataObjectReference id="Ref_Issue_Price" name="Сумма по смете" dataObjectRef="Data_Issue_Price"/>
+      <bpmn:dataObject id="Data_Issue_Receipt"/>
+      <bpmn:dataObjectReference id="Ref_Issue_Receipt" name="Платёж принят" dataObjectRef="Data_Issue_Receipt"/>
+      <bpmn:dataObject id="Data_Issue_Act"/>
+      <bpmn:dataObjectReference id="Ref_Issue_Act" name="Акт и чек" dataObjectRef="Data_Issue_Act"/>
+      <bpmn:dataObject id="Data_Issue_Signed"/>
+      <bpmn:dataObjectReference id="Ref_Issue_Signed" name="Подписанный акт" dataObjectRef="Data_Issue_Signed"/>
+      <bpmn:dataObject id="Data_Issue_Record"/>
+      <bpmn:dataObjectReference id="Ref_Issue_Record" name="История ремонта" dataObjectRef="Data_Issue_Record"/>
+      <bpmn:sequenceFlow id="Flow_Issue_Start_Notify" sourceRef="Issue_Start" targetRef="Issue_Notify"/>
+      <bpmn:sequenceFlow id="Flow_Issue_Notify_Merge" sourceRef="Issue_Notify" targetRef="Issue_Merge"/>
+      <bpmn:sequenceFlow id="Flow_Issue_Merge_Payment" sourceRef="Issue_Merge" targetRef="Issue_Payment"/>
+      <bpmn:sequenceFlow id="Flow_Issue_Payment_Verify" sourceRef="Issue_Payment" targetRef="Issue_Verify"/>
+      <bpmn:sequenceFlow id="Flow_Issue_Verify_Generate" sourceRef="Issue_Verify" targetRef="Issue_Generate"/>
+      <bpmn:sequenceFlow id="Flow_Issue_Generate_Handover" sourceRef="Issue_Generate" targetRef="Issue_Handover"/>
+      <bpmn:sequenceFlow id="Flow_Issue_Handover_Archive" sourceRef="Issue_Handover" targetRef="Issue_Archive"/>
+      <bpmn:sequenceFlow id="Flow_Issue_Archive_Done" sourceRef="Issue_Archive" targetRef="Issue_Done"/>
+      <bpmn:sequenceFlow id="Flow_Issue_Failed_Retry" sourceRef="Issue_Failed" targetRef="Issue_Retry"/>
+      <bpmn:sequenceFlow id="Flow_Issue_Retry_Merge" sourceRef="Issue_Retry" targetRef="Issue_Merge"/>
+    </bpmn:subProcess>
+    <bpmn:endEvent id="Shop_Done" name="Заказ закрыт">
+      <bpmn:incoming>Flow_Shop_Issue_Done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataObject id="Data_Shop_Ticket"/>
+    <bpmn:dataObjectReference id="Ref_Shop_Ticket" name="Карточка заявки" dataObjectRef="Data_Shop_Ticket"/>
+    <bpmn:dataObject id="Data_Shop_Estimate"/>
+    <bpmn:dataObjectReference id="Ref_Shop_Estimate" name="Смета и решение" dataObjectRef="Data_Shop_Estimate"/>
+    <bpmn:dataObject id="Data_Shop_List"/>
+    <bpmn:dataObjectReference id="Ref_Shop_List" name="Перечень деталей" dataObjectRef="Data_Shop_List"/>
+    <bpmn:dataObject id="Data_Shop_Invoice"/>
+    <bpmn:dataObjectReference id="Ref_Shop_Invoice" name="Накладная" dataObjectRef="Data_Shop_Invoice"/>
+    <bpmn:dataObject id="Data_Shop_Record"/>
+    <bpmn:dataObjectReference id="Ref_Shop_Record" name="Отметка о выдаче деталей" dataObjectRef="Data_Shop_Record"/>
+    <bpmn:dataObject id="Data_Shop_Protocol"/>
+    <bpmn:dataObjectReference id="Ref_Shop_Protocol" name="Протокол испытаний" dataObjectRef="Data_Shop_Protocol"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Call_Intake" sourceRef="Shop_Call" targetRef="Shop_Intake"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Intake_Check" sourceRef="Shop_Intake" targetRef="Shop_Check"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Check_Found" sourceRef="Shop_Check" targetRef="Shop_Found"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Found_Return" sourceRef="Shop_Found" targetRef="Shop_Return" name="Нет"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Return_NoFault" sourceRef="Shop_Return" targetRef="Shop_NoFault"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Found_Quote" sourceRef="Shop_Found" targetRef="Shop_Quote" name="Да">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">defectFound = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Shop_Quote_Agreed" sourceRef="Shop_Quote" targetRef="Shop_Agreed"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Limit_CancelJoin" sourceRef="Shop_Limit" targetRef="Shop_CancelJoin" name="Срок истёк"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Agreed_CancelJoin" sourceRef="Shop_Agreed" targetRef="Shop_CancelJoin" name="Нет"/>
+    <bpmn:sequenceFlow id="Flow_Shop_CancelJoin_Cancel" sourceRef="Shop_CancelJoin" targetRef="Shop_Cancel"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Cancel_Archive" sourceRef="Shop_Cancel" targetRef="Shop_Archive"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Archive_Declined" sourceRef="Shop_Archive" targetRef="Shop_Declined"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Agreed_Need" sourceRef="Shop_Agreed" targetRef="Shop_Need" name="Да">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">decision = "approved"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Shop_Need_Order" sourceRef="Shop_Need" targetRef="Shop_Order" name="Да">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">partsCount &gt; 0</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Shop_Need_Join" sourceRef="Shop_Need" targetRef="Shop_Join" name="Нет"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Order_Delivery" sourceRef="Shop_Order" targetRef="Shop_Delivery"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Delivery_Recheck" sourceRef="Shop_Delivery" targetRef="Shop_Recheck"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Recheck_Match" sourceRef="Shop_Recheck" targetRef="Shop_Match"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Match_Join" sourceRef="Shop_Match" targetRef="Shop_Join"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Mismatch_Correct" sourceRef="Shop_Mismatch" targetRef="Shop_Correct"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Correct_Recheck" sourceRef="Shop_Correct" targetRef="Shop_Recheck"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Join_Fix" sourceRef="Shop_Join" targetRef="Shop_Fix"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Fix_Issue" sourceRef="Shop_Fix" targetRef="Shop_Issue"/>
+    <bpmn:sequenceFlow id="Flow_Shop_Issue_Done" sourceRef="Shop_Issue" targetRef="Shop_Done"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Collaboration_Repair">
+    <bpmndi:BPMNPlane id="Plane_Collaboration_Repair" bpmnElement="Collaboration_Repair">
+      <bpmndi:BPMNShape id="Participant_Shop_di" bpmnElement="Participant_Shop" isHorizontal="true" bioc:stroke="#334B60" bioc:fill="#FFFFFF" color:border-color="#334B60" color:background-color="#FFFFFF">
+        <dc:Bounds x="60" y="200" width="2280" height="920"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_Customer_di" bpmnElement="Participant_Customer" isHorizontal="true" bioc:stroke="#385774" bioc:fill="#EBF3FA" color:border-color="#385774" color:background-color="#EBF3FA">
+        <dc:Bounds x="60" y="40" width="2280" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_Warehouse_di" bpmnElement="Participant_Warehouse" isHorizontal="true" bioc:stroke="#385774" bioc:fill="#EBF3FA" color:border-color="#385774" color:background-color="#EBF3FA">
+        <dc:Bounds x="60" y="1210" width="2280" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Shop_a_di" bpmnElement="Lane_Shop_a" isHorizontal="true">
+        <dc:Bounds x="90" y="200" width="2250" height="300"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Shop_m_di" bpmnElement="Lane_Shop_m" isHorizontal="true">
+        <dc:Bounds x="90" y="500" width="2250" height="250"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Shop_s_di" bpmnElement="Lane_Shop_s" isHorizontal="true">
+        <dc:Bounds x="90" y="750" width="2250" height="370"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Call_di" bpmnElement="Shop_Call" bioc:stroke="#17724C" bioc:fill="#E1F6EC" color:border-color="#17724C" color:background-color="#E1F6EC">
+        <dc:Bounds x="157" y="302" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="127" y="350" width="96" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Intake_di" bpmnElement="Shop_Intake" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="236" y="276" width="156" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Check_di" bpmnElement="Shop_Check" isExpanded="false" bioc:stroke="#285485" bioc:fill="#E7F2FE" color:border-color="#285485" color:background-color="#E7F2FE">
+        <dc:Bounds x="410" y="572" width="156" height="96"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Found_di" bpmnElement="Shop_Found" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="625" y="595" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="604" y="659" width="92" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Return_di" bpmnElement="Shop_Return" bioc:stroke="#285485" bioc:fill="#EBF3FF" color:border-color="#285485" color:background-color="#EBF3FF">
+        <dc:Bounds x="578" y="276" width="144" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_NoFault_di" bpmnElement="Shop_NoFault" bioc:stroke="#A43F40" bioc:fill="#FFE9E6" color:border-color="#A43F40" color:background-color="#FFE9E6">
+        <dc:Bounds x="462" y="302" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="431" y="349" width="98" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Quote_di" bpmnElement="Shop_Quote" isExpanded="false" bioc:stroke="#285485" bioc:fill="#E7F2FE" color:border-color="#285485" color:background-color="#E7F2FE">
+        <dc:Bounds x="775" y="272" width="166" height="96"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Limit_di" bpmnElement="Shop_Limit" bioc:stroke="#955707" bioc:fill="#FFF0C7" color:border-color="#955707" color:background-color="#FFF0C7">
+        <dc:Bounds x="892" y="254" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="949" y="261" width="68" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Agreed_di" bpmnElement="Shop_Agreed" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="995" y="295" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1048" y="353" width="84" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_CancelJoin_di" bpmnElement="Shop_CancelJoin" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="1115" y="295" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Cancel_di" bpmnElement="Shop_Cancel" bioc:stroke="#285485" bioc:fill="#EBF3FF" color:border-color="#285485" color:background-color="#EBF3FF">
+        <dc:Bounds x="1206" y="276" width="156" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Archive_di" bpmnElement="Shop_Archive" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="1398" y="276" width="164" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Declined_di" bpmnElement="Shop_Declined" bioc:stroke="#A43F40" bioc:fill="#FFE9E6" color:border-color="#A43F40" color:background-color="#FFE9E6">
+        <dc:Bounds x="1606" y="302" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1577" y="356" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Need_di" bpmnElement="Shop_Need" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="995" y="595" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="904" y="560" width="90" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Order_di" bpmnElement="Shop_Order" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="1076" y="831" width="148" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Delivery_di" bpmnElement="Shop_Delivery" bioc:stroke="#3C5789" bioc:fill="#EAF0FF" color:border-color="#3C5789" color:background-color="#EAF0FF">
+        <dc:Bounds x="1252" y="831" width="144" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Recheck_di" bpmnElement="Shop_Recheck" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="1435" y="850" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Match_di" bpmnElement="Shop_Match" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="1596" y="831" width="168" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Mismatch_di" bpmnElement="Shop_Mismatch" bioc:stroke="#A43F40" bioc:fill="#FFE9E6" color:border-color="#A43F40" color:background-color="#FFE9E6">
+        <dc:Bounds x="1662" y="901" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1713" y="926" width="94" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Correct_di" bpmnElement="Shop_Correct" bioc:stroke="#285485" bioc:fill="#EBF3FF" color:border-color="#285485" color:background-color="#EBF3FF">
+        <dc:Bounds x="1490" y="988" width="160" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Join_di" bpmnElement="Shop_Join" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="1655" y="595" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Fix_di" bpmnElement="Shop_Fix" isExpanded="false" bioc:stroke="#285485" bioc:fill="#E7F2FE" color:border-color="#285485" color:background-color="#E7F2FE">
+        <dc:Bounds x="1771" y="572" width="178" height="96"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Issue_di" bpmnElement="Shop_Issue" isExpanded="false" bioc:stroke="#285485" bioc:fill="#E7F2FE" color:border-color="#285485" color:background-color="#E7F2FE">
+        <dc:Bounds x="2017" y="272" width="186" height="96"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shop_Done_di" bpmnElement="Shop_Done" bioc:stroke="#17724C" bioc:fill="#DDF7E8" color:border-color="#17724C" color:background-color="#DDF7E8">
+        <dc:Bounds x="2252" y="302" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2223" y="352" width="94" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Shop_Ticket_di" bpmnElement="Ref_Shop_Ticket" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="470" y="407" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="516" y="417" width="88" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Shop_Estimate_di" bpmnElement="Ref_Shop_Estimate" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="840" y="407" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="884" y="418" width="88" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Shop_List_di" bpmnElement="Ref_Shop_List" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="937" y="993" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="907" y="1049" width="96" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Shop_Invoice_di" bpmnElement="Ref_Shop_Invoice" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="1472" y="765" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1514" y="802" width="82" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Shop_Record_di" bpmnElement="Ref_Shop_Record" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="1842" y="850" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1811" y="903" width="98" height="42"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Shop_Protocol_di" bpmnElement="Ref_Shop_Protocol" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="1842" y="407" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1729" y="417" width="100" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Shop_Call_Intake_di" bpmnElement="Flow_Shop_Call_Intake" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="193" y="320"/>
+        <di:waypoint x="236" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Intake_Check_di" bpmnElement="Flow_Shop_Intake_Check" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="314" y="364"/>
+        <di:waypoint x="314" y="620"/>
+        <di:waypoint x="410" y="620"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Check_Found_di" bpmnElement="Flow_Shop_Check_Found" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="566" y="620"/>
+        <di:waypoint x="625" y="620"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Found_Return_di" bpmnElement="Flow_Shop_Found_Return" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="650" y="595"/>
+        <di:waypoint x="650" y="364"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="610" y="498" width="34" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Return_NoFault_di" bpmnElement="Flow_Shop_Return_NoFault" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="578" y="320"/>
+        <di:waypoint x="498" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Found_Quote_di" bpmnElement="Flow_Shop_Found_Quote" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="675" y="620"/>
+        <di:waypoint x="748" y="620"/>
+        <di:waypoint x="748" y="320"/>
+        <di:waypoint x="775" y="320"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="688" y="592" width="28" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Quote_Agreed_di" bpmnElement="Flow_Shop_Quote_Agreed" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="941" y="320"/>
+        <di:waypoint x="995" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Limit_CancelJoin_di" bpmnElement="Flow_Shop_Limit_CancelJoin" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="910" y="254"/>
+        <di:waypoint x="910" y="222"/>
+        <di:waypoint x="1140" y="222"/>
+        <di:waypoint x="1140" y="295"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="987" y="231" width="94" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Agreed_CancelJoin_di" bpmnElement="Flow_Shop_Agreed_CancelJoin" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1045" y="320"/>
+        <di:waypoint x="1115" y="320"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1061" y="294" width="34" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_CancelJoin_Cancel_di" bpmnElement="Flow_Shop_CancelJoin_Cancel" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1165" y="320"/>
+        <di:waypoint x="1206" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Cancel_Archive_di" bpmnElement="Flow_Shop_Cancel_Archive" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1362" y="320"/>
+        <di:waypoint x="1398" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Archive_Declined_di" bpmnElement="Flow_Shop_Archive_Declined" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1562" y="320"/>
+        <di:waypoint x="1606" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Agreed_Need_di" bpmnElement="Flow_Shop_Agreed_Need" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1020" y="345"/>
+        <di:waypoint x="1020" y="595"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1027" y="481" width="28" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Need_Order_di" bpmnElement="Flow_Shop_Need_Order" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1020" y="645"/>
+        <di:waypoint x="1020" y="875"/>
+        <di:waypoint x="1076" y="875"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1028" y="693" width="28" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Need_Join_di" bpmnElement="Flow_Shop_Need_Join" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1045" y="620"/>
+        <di:waypoint x="1655" y="620"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1076" y="593" width="34" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Order_Delivery_di" bpmnElement="Flow_Shop_Order_Delivery" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1224" y="875"/>
+        <di:waypoint x="1252" y="875"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Delivery_Recheck_di" bpmnElement="Flow_Shop_Delivery_Recheck" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1396" y="875"/>
+        <di:waypoint x="1435" y="875"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Recheck_Match_di" bpmnElement="Flow_Shop_Recheck_Match" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1485" y="875"/>
+        <di:waypoint x="1596" y="875"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Match_Join_di" bpmnElement="Flow_Shop_Match_Join" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1680" y="831"/>
+        <di:waypoint x="1680" y="645"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Mismatch_Correct_di" bpmnElement="Flow_Shop_Mismatch_Correct" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1680" y="937"/>
+        <di:waypoint x="1680" y="1032"/>
+        <di:waypoint x="1650" y="1032"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Correct_Recheck_di" bpmnElement="Flow_Shop_Correct_Recheck" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1490" y="1032"/>
+        <di:waypoint x="1460" y="1032"/>
+        <di:waypoint x="1460" y="900"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Join_Fix_di" bpmnElement="Flow_Shop_Join_Fix" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1705" y="620"/>
+        <di:waypoint x="1771" y="620"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Fix_Issue_di" bpmnElement="Flow_Shop_Fix_Issue" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1949" y="620"/>
+        <di:waypoint x="2110" y="620"/>
+        <di:waypoint x="2110" y="368"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Shop_Issue_Done_di" bpmnElement="Flow_Shop_Issue_Done" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="2203" y="320"/>
+        <di:waypoint x="2252" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_Call_di" bpmnElement="MsgFlow_Call" bioc:stroke="#47637C" color:border-color="#47637C">
+        <di:waypoint x="175" y="100"/>
+        <di:waypoint x="175" y="302"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="183" y="142" width="66" height="18"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_Opinion_di" bpmnElement="MsgFlow_Opinion" bioc:stroke="#47637C" color:border-color="#47637C">
+        <di:waypoint x="650" y="276"/>
+        <di:waypoint x="650" y="100"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="545" y="142" width="94" height="18"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_Quote_di" bpmnElement="MsgFlow_Quote" bioc:stroke="#47637C" color:border-color="#47637C">
+        <di:waypoint x="804" y="272"/>
+        <di:waypoint x="804" y="100"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="732" y="142" width="64" height="18"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_Decision_di" bpmnElement="MsgFlow_Decision" bioc:stroke="#47637C" color:border-color="#47637C">
+        <di:waypoint x="861" y="100"/>
+        <di:waypoint x="861" y="272"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="870" y="142" width="76" height="18"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_Refused_di" bpmnElement="MsgFlow_Refused" bioc:stroke="#47637C" color:border-color="#47637C">
+        <di:waypoint x="1480" y="276"/>
+        <di:waypoint x="1480" y="100"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1366" y="139" width="102" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_Ready_di" bpmnElement="MsgFlow_Ready" bioc:stroke="#47637C" color:border-color="#47637C">
+        <di:waypoint x="2049" y="272"/>
+        <di:waypoint x="2049" y="100"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1947" y="142" width="94" height="18"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_Pay_di" bpmnElement="MsgFlow_Pay" bioc:stroke="#47637C" color:border-color="#47637C">
+        <di:waypoint x="2110" y="100"/>
+        <di:waypoint x="2110" y="272"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2051" y="172" width="56" height="18"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_Receipt_di" bpmnElement="MsgFlow_Receipt" bioc:stroke="#47637C" color:border-color="#47637C">
+        <di:waypoint x="2171" y="272"/>
+        <di:waypoint x="2171" y="100"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2179" y="142" width="76" height="18"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_Request_di" bpmnElement="MsgFlow_Request" bioc:stroke="#47637C" color:border-color="#47637C">
+        <di:waypoint x="1180" y="919"/>
+        <di:waypoint x="1180" y="1210"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1071" y="1151" width="96" height="22"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_Issued_di" bpmnElement="MsgFlow_Issued" bioc:stroke="#47637C" color:border-color="#47637C">
+        <di:waypoint x="1324" y="1210"/>
+        <di:waypoint x="1324" y="919"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1334" y="1151" width="96" height="22"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_Ticket_Check_di" bpmnElement="Assoc_Shop_Ticket_Check" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="488" y="457"/>
+        <di:waypoint x="488" y="572"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_List_Order_di" bpmnElement="Assoc_Shop_List_Order" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="973" y="1018"/>
+        <di:waypoint x="1114" y="1018"/>
+        <di:waypoint x="1114" y="919"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_Invoice_Match_di" bpmnElement="Assoc_Shop_Invoice_Match" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1508" y="790"/>
+        <di:waypoint x="1628" y="790"/>
+        <di:waypoint x="1628" y="831"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_Record_Fix_di" bpmnElement="Assoc_Shop_Record_Fix" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1860" y="850"/>
+        <di:waypoint x="1860" y="668"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_Protocol_Issue_di" bpmnElement="Assoc_Shop_Protocol_Issue" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1878" y="432"/>
+        <di:waypoint x="1966" y="432"/>
+        <di:waypoint x="1966" y="320"/>
+        <di:waypoint x="2017" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_Intake_Ticket_di" bpmnElement="Assoc_Shop_Intake_Ticket" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="392" y="320"/>
+        <di:waypoint x="419" y="320"/>
+        <di:waypoint x="419" y="432"/>
+        <di:waypoint x="470" y="432"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_Quote_Estimate_di" bpmnElement="Assoc_Shop_Quote_Estimate" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="858" y="368"/>
+        <di:waypoint x="858" y="407"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_Quote_List_di" bpmnElement="Assoc_Shop_Quote_List" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="815" y="368"/>
+        <di:waypoint x="815" y="1018"/>
+        <di:waypoint x="937" y="1018"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_Delivery_Invoice_di" bpmnElement="Assoc_Shop_Delivery_Invoice" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1324" y="831"/>
+        <di:waypoint x="1324" y="790"/>
+        <di:waypoint x="1472" y="790"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_Match_Record_di" bpmnElement="Assoc_Shop_Match_Record" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1764" y="875"/>
+        <di:waypoint x="1842" y="875"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Shop_Fix_Protocol_di" bpmnElement="Assoc_Shop_Fix_Protocol" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1860" y="572"/>
+        <di:waypoint x="1860" y="457"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="Diagram_Shop_Check">
+    <bpmndi:BPMNPlane id="Plane_Shop_Check" bpmnElement="Shop_Check">
+      <bpmndi:BPMNShape id="Lane_Check_i_di" bpmnElement="Lane_Check_i" isHorizontal="true">
+        <dc:Bounds x="60" y="80" width="1310" height="330"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Check_m_di" bpmnElement="Lane_Check_m" isHorizontal="true">
+        <dc:Bounds x="60" y="410" width="1310" height="364"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_Start_di" bpmnElement="Check_Start" bioc:stroke="#17724C" bioc:fill="#E1F6EC" color:border-color="#17724C" color:background-color="#E1F6EC">
+        <dc:Bounds x="137" y="210" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="108" y="262" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_Assign_di" bpmnElement="Check_Assign" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="237" y="184" width="170" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_Where_di" bpmnElement="Check_Where" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="477" y="203" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="454" y="157" width="96" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_Store_di" bpmnElement="Check_Store" bioc:stroke="#5F5388" bioc:fill="#F2EEFC" color:border-color="#5F5388" color:background-color="#F2EEFC">
+        <dc:Bounds x="575" y="464" width="158" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_Home_di" bpmnElement="Check_Home" bioc:stroke="#5F5388" bioc:fill="#F2EEFC" color:border-color="#5F5388" color:background-color="#F2EEFC">
+        <dc:Bounds x="784" y="464" width="168" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_Merge_di" bpmnElement="Check_Merge" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="735" y="639" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_Findings_di" bpmnElement="Check_Findings" bioc:stroke="#285485" bioc:fill="#EBF3FF" color:border-color="#285485" color:background-color="#EBF3FF">
+        <dc:Bounds x="1019" y="620" width="162" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_Report_di" bpmnElement="Check_Report" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="1016" y="184" width="168" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Check_Done_di" bpmnElement="Check_Done" bioc:stroke="#17724C" bioc:fill="#DDF7E8" color:border-color="#17724C" color:background-color="#DDF7E8">
+        <dc:Bounds x="1258" y="210" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1229" y="264" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Check_Ticket_di" bpmnElement="Ref_Check_Ticket" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="188" y="105" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="116" y="113" width="68" height="34"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Check_Plan_di" bpmnElement="Ref_Check_Plan" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="304" y="323" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="356" y="333" width="90" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Check_Tests_di" bpmnElement="Ref_Check_Tests" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="982" y="339" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="887" y="350" width="90" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Check_Conclusion_di" bpmnElement="Ref_Check_Conclusion" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="1208" y="105" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1260" y="115" width="86" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Check_Start_Assign_di" bpmnElement="Flow_Check_Start_Assign" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="173" y="228"/>
+        <di:waypoint x="237" y="228"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Check_Assign_Where_di" bpmnElement="Flow_Check_Assign_Where" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="407" y="228"/>
+        <di:waypoint x="477" y="228"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Check_Where_Store_di" bpmnElement="Flow_Check_Where_Store" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="502" y="253"/>
+        <di:waypoint x="502" y="508"/>
+        <di:waypoint x="575" y="508"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="508" y="369" width="90" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Check_Where_Home_di" bpmnElement="Flow_Check_Where_Home" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="527" y="228"/>
+        <di:waypoint x="868" y="228"/>
+        <di:waypoint x="868" y="464"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="622" y="198" width="74" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Check_Store_Merge_di" bpmnElement="Flow_Check_Store_Merge" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="654" y="552"/>
+        <di:waypoint x="654" y="664"/>
+        <di:waypoint x="735" y="664"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Check_Home_Merge_di" bpmnElement="Flow_Check_Home_Merge" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="868" y="552"/>
+        <di:waypoint x="868" y="598"/>
+        <di:waypoint x="760" y="598"/>
+        <di:waypoint x="760" y="639"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Check_Merge_Findings_di" bpmnElement="Flow_Check_Merge_Findings" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="785" y="664"/>
+        <di:waypoint x="1019" y="664"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Check_Findings_Report_di" bpmnElement="Flow_Check_Findings_Report" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1100" y="620"/>
+        <di:waypoint x="1100" y="272"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Check_Report_Done_di" bpmnElement="Flow_Check_Report_Done" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1184" y="228"/>
+        <di:waypoint x="1258" y="228"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Check_Ticket_Assign_di" bpmnElement="Assoc_Check_Ticket_Assign" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="224" y="130"/>
+        <di:waypoint x="322" y="130"/>
+        <di:waypoint x="322" y="184"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Check_Tests_Report_di" bpmnElement="Assoc_Check_Tests_Report" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1000" y="339"/>
+        <di:waypoint x="1000" y="250"/>
+        <di:waypoint x="1016" y="250"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Check_Assign_Plan_di" bpmnElement="Assoc_Check_Assign_Plan" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="322" y="272"/>
+        <di:waypoint x="322" y="323"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Check_Findings_Tests_di" bpmnElement="Assoc_Check_Findings_Tests" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1052" y="620"/>
+        <di:waypoint x="1052" y="364"/>
+        <di:waypoint x="1018" y="364"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Check_Report_Conclusion_di" bpmnElement="Assoc_Check_Report_Conclusion" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1100" y="184"/>
+        <di:waypoint x="1100" y="130"/>
+        <di:waypoint x="1208" y="130"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="Diagram_Shop_Quote">
+    <bpmndi:BPMNPlane id="Plane_Shop_Quote" bpmnElement="Shop_Quote">
+      <bpmndi:BPMNShape id="Lane_Quote_i_di" bpmnElement="Lane_Quote_i" isHorizontal="true">
+        <dc:Bounds x="60" y="80" width="1360" height="402"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Quote_a_di" bpmnElement="Lane_Quote_a" isHorizontal="true">
+        <dc:Bounds x="60" y="482" width="1360" height="234"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Start_di" bpmnElement="Quote_Start" bioc:stroke="#17724C" bioc:fill="#E1F6EC" color:border-color="#17724C" color:background-color="#E1F6EC">
+        <dc:Bounds x="132" y="259" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="103" y="309" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Merge_di" bpmnElement="Quote_Merge" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="235" y="252" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Calculate_di" bpmnElement="Quote_Calculate" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="342" y="233" width="166" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Send_di" bpmnElement="Quote_Send" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="561" y="233" width="154" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Answer_di" bpmnElement="Quote_Answer" bioc:stroke="#3C5789" bioc:fill="#EAF0FF" color:border-color="#3C5789" color:background-color="#EAF0FF">
+        <dc:Bounds x="780" y="233" width="164" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Reminder_di" bpmnElement="Quote_Reminder" bioc:stroke="#955707" bioc:fill="#FFF0C7" color:border-color="#955707" color:background-color="#FFF0C7">
+        <dc:Bounds x="844" y="215" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="886" y="206" width="72" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Notify_di" bpmnElement="Quote_Notify" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="980" y="109" width="164" height="78"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Notified_di" bpmnElement="Quote_Notified" bioc:stroke="#17724C" bioc:fill="#DDF7E8" color:border-color="#17724C" color:background-color="#DDF7E8">
+        <dc:Bounds x="1222" y="130" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1271" y="133" width="100" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Revise_di" bpmnElement="Quote_Revise" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="1067" y="252" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1115" y="310" width="98" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Changes_di" bpmnElement="Quote_Changes" bioc:stroke="#285485" bioc:fill="#EBF3FF" color:border-color="#285485" color:background-color="#EBF3FF">
+        <dc:Bounds x="548" y="554" width="180" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Quote_Done_di" bpmnElement="Quote_Done" bioc:stroke="#17724C" bioc:fill="#DDF7E8" color:border-color="#17724C" color:background-color="#DDF7E8">
+        <dc:Bounds x="1282" y="259" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1253" y="311" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Quote_Report_di" bpmnElement="Ref_Quote_Report" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="407" y="129" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="464" y="138" width="98" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Quote_Estimate_di" bpmnElement="Ref_Quote_Estimate" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="510" y="369" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="480" y="425" width="96" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Quote_Decision_di" bpmnElement="Ref_Quote_Decision" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="844" y="369" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="814" y="425" width="96" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Quote_Amend_di" bpmnElement="Ref_Quote_Amend" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="406" y="495" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="372" y="551" width="104" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Quote_Start_Merge_di" bpmnElement="Flow_Quote_Start_Merge" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="168" y="277"/>
+        <di:waypoint x="235" y="277"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Quote_Merge_Calculate_di" bpmnElement="Flow_Quote_Merge_Calculate" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="285" y="277"/>
+        <di:waypoint x="342" y="277"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Quote_Calculate_Send_di" bpmnElement="Flow_Quote_Calculate_Send" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="508" y="277"/>
+        <di:waypoint x="561" y="277"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Quote_Send_Answer_di" bpmnElement="Flow_Quote_Send_Answer" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="715" y="277"/>
+        <di:waypoint x="780" y="277"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Quote_Answer_Revise_di" bpmnElement="Flow_Quote_Answer_Revise" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="944" y="277"/>
+        <di:waypoint x="1067" y="277"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Quote_Revise_Done_di" bpmnElement="Flow_Quote_Revise_Done" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1117" y="277"/>
+        <di:waypoint x="1282" y="277"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1171" y="250" width="34" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Quote_Revise_Changes_di" bpmnElement="Flow_Quote_Revise_Changes" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1092" y="302"/>
+        <di:waypoint x="1092" y="598"/>
+        <di:waypoint x="728" y="598"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1100" y="415" width="28" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Quote_Changes_Merge_di" bpmnElement="Flow_Quote_Changes_Merge" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="548" y="598"/>
+        <di:waypoint x="260" y="598"/>
+        <di:waypoint x="260" y="302"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Quote_Reminder_Notify_di" bpmnElement="Flow_Quote_Reminder_Notify" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="862" y="215"/>
+        <di:waypoint x="862" y="148"/>
+        <di:waypoint x="980" y="148"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Quote_Notify_Notified_di" bpmnElement="Flow_Quote_Notify_Notified" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1144" y="148"/>
+        <di:waypoint x="1222" y="148"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Quote_Report_Calculate_di" bpmnElement="Assoc_Quote_Report_Calculate" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="425" y="179"/>
+        <di:waypoint x="425" y="233"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Quote_Estimate_Send_di" bpmnElement="Assoc_Quote_Estimate_Send" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="546" y="394"/>
+        <di:waypoint x="590" y="394"/>
+        <di:waypoint x="590" y="321"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Quote_Amend_Calculate_di" bpmnElement="Assoc_Quote_Amend_Calculate" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="424" y="495"/>
+        <di:waypoint x="424" y="321"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Quote_Calculate_Estimate_di" bpmnElement="Assoc_Quote_Calculate_Estimate" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="473" y="321"/>
+        <di:waypoint x="473" y="394"/>
+        <di:waypoint x="510" y="394"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Quote_Answer_Decision_di" bpmnElement="Assoc_Quote_Answer_Decision" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="862" y="321"/>
+        <di:waypoint x="862" y="369"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Quote_Changes_Amend_di" bpmnElement="Assoc_Quote_Changes_Amend" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="586" y="554"/>
+        <di:waypoint x="586" y="520"/>
+        <di:waypoint x="442" y="520"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="Diagram_Shop_Fix">
+    <bpmndi:BPMNPlane id="Plane_Shop_Fix" bpmnElement="Shop_Fix">
+      <bpmndi:BPMNShape id="Lane_Fix_i_di" bpmnElement="Lane_Fix_i" isHorizontal="true">
+        <dc:Bounds x="60" y="80" width="1450" height="330"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Fix_m_di" bpmnElement="Lane_Fix_m" isHorizontal="true">
+        <dc:Bounds x="60" y="410" width="1450" height="396"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fix_Start_di" bpmnElement="Fix_Start" bioc:stroke="#17724C" bioc:fill="#E1F6EC" color:border-color="#17724C" color:background-color="#E1F6EC">
+        <dc:Bounds x="134" y="223" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="105" y="276" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fix_Build_di" bpmnElement="Fix_Build" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="241" y="197" width="170" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fix_Merge_di" bpmnElement="Fix_Merge" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="453" y="506" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fix_Prepare_di" bpmnElement="Fix_Prepare" bioc:stroke="#5F5388" bioc:fill="#F2EEFC" color:border-color="#5F5388" color:background-color="#F2EEFC">
+        <dc:Bounds x="562" y="487" width="152" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fix_Repair_di" bpmnElement="Fix_Repair" bioc:stroke="#5F5388" bioc:fill="#F2EEFC" color:border-color="#5F5388" color:background-color="#F2EEFC">
+        <dc:Bounds x="759" y="487" width="156" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fix_Test_di" bpmnElement="Fix_Test" bioc:stroke="#5F5388" bioc:fill="#F2EEFC" color:border-color="#5F5388" color:background-color="#F2EEFC">
+        <dc:Bounds x="963" y="487" width="158" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fix_Check_di" bpmnElement="Fix_Check" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="954" y="197" width="176" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fix_Pass_di" bpmnElement="Fix_Pass" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="1211" y="216" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1189" y="168" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fix_Done_di" bpmnElement="Fix_Done" bioc:stroke="#17724C" bioc:fill="#DDF7E8" color:border-color="#17724C" color:background-color="#DDF7E8">
+        <dc:Bounds x="1386" y="223" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1357" y="274" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Fix_Review_di" bpmnElement="Fix_Review" bioc:stroke="#285485" bioc:fill="#EBF3FF" color:border-color="#285485" color:background-color="#EBF3FF">
+        <dc:Bounds x="1139" y="666" width="194" height="90"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Fix_Estimate_di" bpmnElement="Ref_Fix_Estimate" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="186" y="114" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="93" y="123" width="88" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Fix_Order_di" bpmnElement="Ref_Fix_Order" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="582" y="340" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="485" y="352" width="90" height="26"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Fix_Plan_di" bpmnElement="Ref_Fix_Plan" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="714" y="343" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="683" y="400" width="98" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Fix_Reading_di" bpmnElement="Ref_Fix_Reading" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="898" y="343" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="868" y="400" width="96" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Fix_Protocol_di" bpmnElement="Ref_Fix_Protocol" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="1140" y="107" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1189" y="109" width="94" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Fix_Rework_di" bpmnElement="Ref_Fix_Rework" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="821" y="620" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="706" y="630" width="100" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Fix_Start_Build_di" bpmnElement="Flow_Fix_Start_Build" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="170" y="241"/>
+        <di:waypoint x="241" y="241"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Fix_Build_Merge_di" bpmnElement="Flow_Fix_Build_Merge" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="411" y="241"/>
+        <di:waypoint x="478" y="241"/>
+        <di:waypoint x="478" y="506"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Fix_Merge_Prepare_di" bpmnElement="Flow_Fix_Merge_Prepare" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="503" y="531"/>
+        <di:waypoint x="562" y="531"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Fix_Prepare_Repair_di" bpmnElement="Flow_Fix_Prepare_Repair" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="714" y="531"/>
+        <di:waypoint x="759" y="531"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Fix_Repair_Test_di" bpmnElement="Flow_Fix_Repair_Test" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="915" y="531"/>
+        <di:waypoint x="963" y="531"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Fix_Test_Check_di" bpmnElement="Flow_Fix_Test_Check" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1042" y="487"/>
+        <di:waypoint x="1042" y="285"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Fix_Check_Pass_di" bpmnElement="Flow_Fix_Check_Pass" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1130" y="241"/>
+        <di:waypoint x="1211" y="241"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Fix_Pass_Done_di" bpmnElement="Flow_Fix_Pass_Done" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1261" y="241"/>
+        <di:waypoint x="1386" y="241"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1312" y="213" width="30" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Fix_Pass_Review_di" bpmnElement="Flow_Fix_Pass_Review" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1236" y="266"/>
+        <di:waypoint x="1236" y="666"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1241" y="443" width="32" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Fix_Review_Merge_di" bpmnElement="Flow_Fix_Review_Merge" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1139" y="711"/>
+        <di:waypoint x="478" y="711"/>
+        <di:waypoint x="478" y="556"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Fix_Estimate_Build_di" bpmnElement="Assoc_Fix_Estimate_Build" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="222" y="139"/>
+        <di:waypoint x="326" y="139"/>
+        <di:waypoint x="326" y="197"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Fix_Order_Prepare_di" bpmnElement="Assoc_Fix_Order_Prepare" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="600" y="390"/>
+        <di:waypoint x="600" y="487"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Fix_Plan_Test_di" bpmnElement="Assoc_Fix_Plan_Test" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="750" y="368"/>
+        <di:waypoint x="798" y="368"/>
+        <di:waypoint x="798" y="456"/>
+        <di:waypoint x="984" y="456"/>
+        <di:waypoint x="984" y="487"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Fix_Reading_Check_di" bpmnElement="Assoc_Fix_Reading_Check" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="916" y="343"/>
+        <di:waypoint x="916" y="262"/>
+        <di:waypoint x="954" y="262"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Fix_Rework_Repair_di" bpmnElement="Assoc_Fix_Rework_Repair" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="839" y="620"/>
+        <di:waypoint x="839" y="575"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Fix_Build_Order_di" bpmnElement="Assoc_Fix_Build_Order" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="411" y="226"/>
+        <di:waypoint x="600" y="226"/>
+        <di:waypoint x="600" y="340"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Fix_Build_Plan_di" bpmnElement="Assoc_Fix_Build_Plan" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="411" y="212"/>
+        <di:waypoint x="732" y="212"/>
+        <di:waypoint x="732" y="343"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Fix_Test_Reading_di" bpmnElement="Assoc_Fix_Test_Reading" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1015" y="487"/>
+        <di:waypoint x="1015" y="368"/>
+        <di:waypoint x="934" y="368"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Fix_Check_Protocol_di" bpmnElement="Assoc_Fix_Check_Protocol" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1042" y="197"/>
+        <di:waypoint x="1042" y="132"/>
+        <di:waypoint x="1140" y="132"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Fix_Review_Rework_di" bpmnElement="Assoc_Fix_Review_Rework" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1166" y="666"/>
+        <di:waypoint x="1166" y="645"/>
+        <di:waypoint x="857" y="645"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="Diagram_Shop_Issue">
+    <bpmndi:BPMNPlane id="Plane_Shop_Issue" bpmnElement="Shop_Issue">
+      <bpmndi:BPMNShape id="Lane_Issue_i_di" bpmnElement="Lane_Issue_i" isHorizontal="true">
+        <dc:Bounds x="60" y="80" width="1660" height="374"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Issue_a_di" bpmnElement="Lane_Issue_a" isHorizontal="true">
+        <dc:Bounds x="60" y="454" width="1660" height="310"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Start_di" bpmnElement="Issue_Start" bioc:stroke="#17724C" bioc:fill="#E1F6EC" color:border-color="#17724C" color:background-color="#E1F6EC">
+        <dc:Bounds x="128" y="214" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="99" y="264" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Notify_di" bpmnElement="Issue_Notify" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="221" y="188" width="166" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Merge_di" bpmnElement="Issue_Merge" isMarkerVisible="true" bioc:stroke="#915B0C" bioc:fill="#FFF2D1" color:border-color="#915B0C" color:background-color="#FFF2D1">
+        <dc:Bounds x="441" y="207" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Payment_di" bpmnElement="Issue_Payment" bioc:stroke="#3C5789" bioc:fill="#EAF0FF" color:border-color="#3C5789" color:background-color="#EAF0FF">
+        <dc:Bounds x="548" y="188" width="160" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Verify_di" bpmnElement="Issue_Verify" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="770" y="188" width="164" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Failed_di" bpmnElement="Issue_Failed" bioc:stroke="#A43F40" bioc:fill="#FFE9E6" color:border-color="#A43F40" color:background-color="#FFE9E6">
+        <dc:Bounds x="834" y="258" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="733" y="288" width="94" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Retry_di" bpmnElement="Issue_Retry" bioc:stroke="#285485" bioc:fill="#EBF3FF" color:border-color="#285485" color:background-color="#EBF3FF">
+        <dc:Bounds x="539" y="540" width="178" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Generate_di" bpmnElement="Issue_Generate" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="998" y="188" width="164" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Handover_di" bpmnElement="Issue_Handover" bioc:stroke="#285485" bioc:fill="#EBF3FF" color:border-color="#285485" color:background-color="#EBF3FF">
+        <dc:Bounds x="1210" y="540" width="172" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Archive_di" bpmnElement="Issue_Archive" bioc:stroke="#11695F" bioc:fill="#DEF5EF" color:border-color="#11695F" color:background-color="#DEF5EF">
+        <dc:Bounds x="1426" y="188" width="172" height="88"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Issue_Done_di" bpmnElement="Issue_Done" bioc:stroke="#17724C" bioc:fill="#DDF7E8" color:border-color="#17724C" color:background-color="#DDF7E8">
+        <dc:Bounds x="1639" y="214" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1610" y="265" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Issue_Test_di" bpmnElement="Ref_Issue_Test" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="169" y="110" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="83" y="119" width="78" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Issue_Price_di" bpmnElement="Ref_Issue_Price" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="710" y="110" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="603" y="121" width="94" height="28"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Issue_Receipt_di" bpmnElement="Ref_Issue_Receipt" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="949" y="361" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="919" y="414" width="96" height="26"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Issue_Act_di" bpmnElement="Ref_Issue_Act" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="1062" y="559" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1035" y="615" width="90" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Issue_Signed_di" bpmnElement="Ref_Issue_Signed" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="1494" y="559" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1465" y="615" width="94" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ref_Issue_Record_di" bpmnElement="Ref_Issue_Record" bioc:stroke="#506780" bioc:fill="#F5F9FE" color:border-color="#506780" color:background-color="#F5F9FE">
+        <dc:Bounds x="1614" y="109" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1653" y="118" width="74" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Issue_Start_Notify_di" bpmnElement="Flow_Issue_Start_Notify" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="164" y="232"/>
+        <di:waypoint x="221" y="232"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Issue_Notify_Merge_di" bpmnElement="Flow_Issue_Notify_Merge" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="387" y="232"/>
+        <di:waypoint x="441" y="232"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Issue_Merge_Payment_di" bpmnElement="Flow_Issue_Merge_Payment" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="491" y="232"/>
+        <di:waypoint x="548" y="232"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Issue_Payment_Verify_di" bpmnElement="Flow_Issue_Payment_Verify" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="708" y="232"/>
+        <di:waypoint x="770" y="232"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Issue_Verify_Generate_di" bpmnElement="Flow_Issue_Verify_Generate" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="934" y="232"/>
+        <di:waypoint x="998" y="232"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Issue_Generate_Handover_di" bpmnElement="Flow_Issue_Generate_Handover" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1162" y="232"/>
+        <di:waypoint x="1296" y="232"/>
+        <di:waypoint x="1296" y="540"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Issue_Handover_Archive_di" bpmnElement="Flow_Issue_Handover_Archive" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1346" y="540"/>
+        <di:waypoint x="1346" y="416"/>
+        <di:waypoint x="1450" y="416"/>
+        <di:waypoint x="1450" y="276"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Issue_Archive_Done_di" bpmnElement="Flow_Issue_Archive_Done" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="1598" y="232"/>
+        <di:waypoint x="1639" y="232"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Issue_Failed_Retry_di" bpmnElement="Flow_Issue_Failed_Retry" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="852" y="294"/>
+        <di:waypoint x="852" y="584"/>
+        <di:waypoint x="717" y="584"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Issue_Retry_Merge_di" bpmnElement="Flow_Issue_Retry_Merge" bioc:stroke="#374E62" color:border-color="#374E62">
+        <di:waypoint x="539" y="584"/>
+        <di:waypoint x="466" y="584"/>
+        <di:waypoint x="466" y="257"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Issue_Test_Notify_di" bpmnElement="Assoc_Issue_Test_Notify" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="205" y="135"/>
+        <di:waypoint x="304" y="135"/>
+        <di:waypoint x="304" y="188"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Issue_Price_Verify_di" bpmnElement="Assoc_Issue_Price_Verify" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="746" y="135"/>
+        <di:waypoint x="852" y="135"/>
+        <di:waypoint x="852" y="188"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Issue_Receipt_Generate_di" bpmnElement="Assoc_Issue_Receipt_Generate" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="985" y="386"/>
+        <di:waypoint x="1030" y="386"/>
+        <di:waypoint x="1030" y="276"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Issue_Act_Handover_di" bpmnElement="Assoc_Issue_Act_Handover" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1098" y="584"/>
+        <di:waypoint x="1210" y="584"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Issue_Signed_Archive_di" bpmnElement="Assoc_Issue_Signed_Archive" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1512" y="559"/>
+        <di:waypoint x="1512" y="276"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Issue_Verify_Receipt_di" bpmnElement="Assoc_Issue_Verify_Receipt" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="901" y="276"/>
+        <di:waypoint x="901" y="386"/>
+        <di:waypoint x="949" y="386"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Issue_Generate_Act_di" bpmnElement="Assoc_Issue_Generate_Act" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1080" y="276"/>
+        <di:waypoint x="1080" y="559"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Issue_Handover_Signed_di" bpmnElement="Assoc_Issue_Handover_Signed" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1382" y="584"/>
+        <di:waypoint x="1494" y="584"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Assoc_Issue_Archive_Record_di" bpmnElement="Assoc_Issue_Archive_Record" bioc:stroke="#60798A" color:border-color="#60798A">
+        <di:waypoint x="1578" y="188"/>
+        <di:waypoint x="1578" y="134"/>
+        <di:waypoint x="1614" y="134"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
